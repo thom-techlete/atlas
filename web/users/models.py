@@ -143,7 +143,7 @@ class Player(AbstractUser):
         Returns a list of missing field labels.
         """
         missing_fields = []
-        
+
         # Check required basic fields
         if not self.first_name:
             missing_fields.append("Voornaam")
@@ -157,9 +157,9 @@ class Player(AbstractUser):
             missing_fields.append("Geboortedatum")
         if not self.foto:
             missing_fields.append("Profielfoto")
-            
+
         return missing_fields
-    
+
     @property
     def is_profile_complete(self):
         """Check if the user's profile is complete"""

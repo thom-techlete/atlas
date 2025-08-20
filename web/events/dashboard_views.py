@@ -7,9 +7,9 @@ from django.db.models import Count, Q, Sum
 from django.http import HttpRequest
 from django.shortcuts import render
 from django.utils import timezone
+from polls.models import Poll
 
 from .models import Event, MatchStatistic
-from polls.models import Poll
 
 User = get_user_model()
 
@@ -104,7 +104,7 @@ def dashboard(request: HttpRequest):
     match_stats = calculate_match_statistics()
 
     # Active polls for dashboard
-    active_polls = Poll.objects.filter(is_active=True).order_by('-created_at')[:3]
+    active_polls = Poll.objects.filter(is_active=True).order_by("-created_at")[:3]
 
     context = {
         "stats": stats,
@@ -191,13 +191,10 @@ def calculate_player_rankings():
 def calculate_match_statistics():
     """Calculate comprehensive match statistics for dashboard"""
     now = timezone.now()
-    
+
     # Get all completed matches (past events that are matches)
-    completed_matches = Event.objects.filter(
-        date__lt=now, 
-        event_type="wedstrijd"
-    )
-    
+    completed_matches = Event.objects.filter(date__lt=now, event_type="wedstrijd")
+
     if not completed_matches.exists():
         return {
             "total_matches": 0,
@@ -209,59 +206,67 @@ def calculate_match_statistics():
             "most_carded": [],
             "recent_statistics": [],
         }
-    
+
     # Total statistics
     total_matches = completed_matches.count()
-    total_goals = MatchStatistic.objects.filter(
-        event__in=completed_matches,
-        statistic_type='goal'
-    ).aggregate(total=Sum('value'))['total'] or 0
-    
-    total_assists = MatchStatistic.objects.filter(
-        event__in=completed_matches,
-        statistic_type='assist'
-    ).aggregate(total=Sum('value'))['total'] or 0
-    
-    total_cards = MatchStatistic.objects.filter(
-        event__in=completed_matches,
-        statistic_type__in=['yellow_card', 'red_card']
-    ).aggregate(total=Sum('value'))['total'] or 0
-    
+    total_goals = (
+        MatchStatistic.objects.filter(
+            event__in=completed_matches, statistic_type="goal"
+        ).aggregate(total=Sum("value"))["total"]
+        or 0
+    )
+
+    total_assists = (
+        MatchStatistic.objects.filter(
+            event__in=completed_matches, statistic_type="assist"
+        ).aggregate(total=Sum("value"))["total"]
+        or 0
+    )
+
+    total_cards = (
+        MatchStatistic.objects.filter(
+            event__in=completed_matches, statistic_type__in=["yellow_card", "red_card"]
+        ).aggregate(total=Sum("value"))["total"]
+        or 0
+    )
+
     # Top goalscorers
     top_goalscorers = (
-        MatchStatistic.objects
-        .filter(event__in=completed_matches, statistic_type='goal')
-        .values('player__first_name', 'player__last_name', 'player__username')
-        .annotate(total_goals=Sum('value'))
-        .order_by('-total_goals')[:5]
+        MatchStatistic.objects.filter(
+            event__in=completed_matches, statistic_type="goal"
+        )
+        .values("player__first_name", "player__last_name", "player__username")
+        .annotate(total_goals=Sum("value"))
+        .order_by("-total_goals")[:5]
     )
-    
+
     # Top assisters
     top_assisters = (
-        MatchStatistic.objects
-        .filter(event__in=completed_matches, statistic_type='assist')
-        .values('player__first_name', 'player__last_name', 'player__username')
-        .annotate(total_assists=Sum('value'))
-        .order_by('-total_assists')[:5]
+        MatchStatistic.objects.filter(
+            event__in=completed_matches, statistic_type="assist"
+        )
+        .values("player__first_name", "player__last_name", "player__username")
+        .annotate(total_assists=Sum("value"))
+        .order_by("-total_assists")[:5]
     )
-    
+
     # Most carded players
     most_carded = (
-        MatchStatistic.objects
-        .filter(event__in=completed_matches, statistic_type__in=['yellow_card', 'red_card'])
-        .values('player__first_name', 'player__last_name', 'player__username')
-        .annotate(total_cards=Sum('value'))
-        .order_by('-total_cards')[:5]
+        MatchStatistic.objects.filter(
+            event__in=completed_matches, statistic_type__in=["yellow_card", "red_card"]
+        )
+        .values("player__first_name", "player__last_name", "player__username")
+        .annotate(total_cards=Sum("value"))
+        .order_by("-total_cards")[:5]
     )
-    
+
     # Recent statistics (last 10 statistics added)
     recent_statistics = (
-        MatchStatistic.objects
-        .filter(event__in=completed_matches)
-        .select_related('player', 'event')
-        .order_by('-created_at')[:10]
+        MatchStatistic.objects.filter(event__in=completed_matches)
+        .select_related("player", "event")
+        .order_by("-created_at")[:10]
     )
-    
+
     return {
         "total_matches": total_matches,
         "total_goals": total_goals,

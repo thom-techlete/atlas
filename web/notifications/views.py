@@ -5,8 +5,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from events.models import Event
 
-from .models import ScheduleConfiguration, EventScheduleOverride
-from .utils import send_event_reminder_notification, send_new_event_notification, sync_periodic_tasks
+from .models import EventScheduleOverride, ScheduleConfiguration
+from .utils import (
+    send_event_reminder_notification,
+    send_new_event_notification,
+    sync_periodic_tasks,
+)
 
 
 def is_staff(user):
@@ -20,15 +24,17 @@ def schedule_admin_dashboard(request):
     Admin dashboard for managing notification scheduling.
     """
     configurations = ScheduleConfiguration.objects.all().order_by("name")
-    overrides = EventScheduleOverride.objects.select_related("event", "configuration").order_by("-created_at")[:10]
-    
+    overrides = EventScheduleOverride.objects.select_related(
+        "event", "configuration"
+    ).order_by("-created_at")[:10]
+
     context = {
         "configurations": configurations,
         "recent_overrides": overrides,
         "total_configurations": configurations.count(),
         "total_overrides": EventScheduleOverride.objects.count(),
     }
-    
+
     return render(request, "notifications/admin/schedule_dashboard.html", context)
 
 
@@ -40,10 +46,12 @@ def sync_tasks_manual(request):
     """
     try:
         sync_periodic_tasks()
-        messages.success(request, "Periodic tasks successfully synchronized with Celery beat.")
+        messages.success(
+            request, "Periodic tasks successfully synchronized with Celery beat."
+        )
     except Exception as e:
         messages.error(request, f"Failed to sync periodic tasks: {e}")
-    
+
     return redirect("notifications:schedule_admin_dashboard")
 
 
